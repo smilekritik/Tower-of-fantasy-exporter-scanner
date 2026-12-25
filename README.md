@@ -63,3 +63,9 @@ Results will be in the `Exported` folder:
 - `difference.json`: Lists new filenames by module and attribute, including completely new modules and attributes. Removed entries are not included. Identical snapshots produce `{}`. During a migration from old basename-only snapshots, newly qualified paths for duplicated names appear as additions.
 
 You can then use `scanned_result_to_exel.py` again by editing the path to the file.
+
+## License
+
+The [MIT License](LICENSE) covers the original Python scripts in the repository root and their tests in `tests/`.
+
+It does not cover Tower of Fantasy game files or the scan results in `Exported/`. This project grants no rights to third-party game content. FModel, UnrealExporter, and Python dependencies such as openpyxl retain their own licenses.
