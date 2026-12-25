@@ -60,6 +60,6 @@ Results will be in:
 2. After scanning with `main_scanning_files.py`, use `patch_difference.py`.
 
 Results will be in the `Exported` folder:
-- `difference.json`: Contains all information added in the new file.
+- `difference.json`: Lists new filenames by module and attribute, including completely new modules and attributes. Removed entries are not included. Identical snapshots produce `{}`. During a migration from old basename-only snapshots, newly qualified paths for duplicated names appear as additions.
 
 You can then use `scanned_result_to_exel.py` again by editing the path to the file.

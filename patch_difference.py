@@ -1,41 +1,49 @@
 import json
-import os
+from pathlib import Path
+import sys
 
-def load_json(filename):
-    try:
-        with open(filename, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        print(f"File not found: {filename}")
-        return None
+from scanner_io import write_atomic
 
-data_new = load_json('Exported/module_extra_to_files_mapping3.json')
-data_old = load_json('Exported/module_extra_to_files_mapping3_old.json')
+OUTPUT = Path("Exported")
 
-def find_new_elements(d1, d2):
+
+def load_mapping(path):
+    with path.open(encoding="utf-8-sig") as source:
+        mapping = json.load(source)
+    if not isinstance(mapping, dict):
+        raise ValueError(f"{path}: expected a module-to-attribute mapping")
+    for group, attributes in mapping.items():
+        if not isinstance(attributes, dict):
+            raise ValueError(f"{path}: expected an attribute mapping in {group}")
+        for attr, files in attributes.items():
+            if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
+                raise ValueError(f"{path}: expected a list of filenames at {group}/{attr}")
+    return mapping
+
+
+def find_new_elements(new, old):
     diff = {}
-    for key in d1.keys() | d2.keys():
-        if isinstance(d1.get(key), list) and isinstance(d2.get(key), list):
-            old_list = d2.get(key, [])
-            new_list = d1.get(key, [])
-            added = [item for item in new_list if item not in old_list]
+    for group, attributes in new.items():
+        for attribute, filenames in attributes.items():
+            previous = set(old.get(group, {}).get(attribute, []))
+            added = [name for name in dict.fromkeys(filenames) if name not in previous]
             if added:
-                diff[key] = added
-        elif isinstance(d1.get(key), dict) and isinstance(d2.get(key), dict):
-            nested_diff = find_new_elements(d1[key], d2[key])
-            if nested_diff:
-                diff[key] = nested_diff
+                diff.setdefault(group, {})[attribute] = added
     return diff
 
-def save_to_json(filename, data):
-    os.makedirs(os.path.dirname(filename), exist_ok=True)
-    with open(filename, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=4, ensure_ascii=False)
 
-if data_new is not None and data_old is not None:
-    new_elements = find_new_elements(data_new, data_old)
-    output_filename = 'Exported/difference_4.3.json'
-    save_to_json(output_filename, new_elements)
-    print(f"Difference saved to {output_filename}")
-else:
-    print("Error: One or both JSON files could not be loaded.")
+def main():
+    try:
+        before = load_mapping(OUTPUT / "module_extra_to_files_mapping3_old.json")
+        after = load_mapping(OUTPUT / "module_extra_to_files_mapping3.json")
+        target = OUTPUT / "difference.json"
+        write_atomic(target, json.dumps(find_new_elements(after, before), indent=4, ensure_ascii=False))
+    except (ValueError, OSError) as error:
+        print(f"Comparison failed: {error}", file=sys.stderr)
+        return 1
+    print(f"Difference saved to {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
