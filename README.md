@@ -18,15 +18,19 @@ Export the entire game to JSON in any folder. Be prepared, as this process may t
 
 ## [Using scripts](#script-use)
 ### [Scanning multiple buffs](#script-scan)
-In `main_scanning_files.py`, replace the `directory` variable with your folder path.
+Run the scanner from a working folder where it may write `Exported/` and `Logs/`. Use a separate working folder to keep a historical result or to scan a different game client. Scanning and patch comparison use only the Python standard library; only the Excel converter requires `openpyxl`.
 
-For example, you can use the main game folder `Resources`, or scan the entire game by using the "Exports" folder.
+```console
+python path/to/main_scanning_files.py "path/to/exported/game/JSON"
+```
 
-Then, start the script and choose one of the following modes:
-1. **Full scan**: Scans all files in the specified directory and its subdirectories.
-2. **Scan only new files**: Scans only files that have not been scanned before.
-3. **Rescan empty files**: Rescans files that were previously scanned but found to have no attributes.
-4. **Rescan files with attributes found**: Rescans files where attributes were previously found.
+Choose a mode when prompted:
+1. **Full scan:** rebuild the index from all current JSON files. Run this once after upgrading from basename-only logs, or to remove entries for deleted files.
+2. **Scan only new files:** add previously unseen relative paths and retain the entire previous index. This mode does not detect edits to already-scanned files.
+3. **Rescan empty files:** replace the results for previously scanned files that had no matching attributes.
+4. **Rescan files with attributes:** replace the results for previously matched files, including removal of bindings that no longer occur. Unselected files are retained.
+
+Modes 2–4 need the checkpoint from a successful Full scan of the same directory. Do not copy just the old logs to start an incremental scan: they cannot distinguish files with the same basename. A missing source directory, empty Full scan, or unreadable selected JSON stops the scan before it publishes results.
 
 Results will be in the `Exported` folder:
 - `unique_attributes_sorted.json`: Contains all unique buffs found.
@@ -36,6 +40,8 @@ Results will be in the `Exported` folder:
 > For accurate information, use the following results:
 - `attribute_to_module_mapping2.json`: Maps `AttributeName` to `ModuleExtraType` to `[file_name]`.
 - `module_extra_to_files_mapping3.json`: Maps `ModuleExtraType` to `AttributeName` to `[file_name]`.
+
+Names in the four JSON files stay compatible with older ToF Hub mappings: unique matching filenames keep their basename, while duplicate matching filenames use paths relative to the scan root (with `/` separators). Keep `Logs/scan-state-v1.json` with the run; it records each file separately. After an interrupted output write, rerun mode 2 to regenerate all four files from the checkpoint.
 
 Additionally, log files will be stored in the `Logs` folder:
 - `log_empty_files.txt`: Files scanned but found to have no attributes.
